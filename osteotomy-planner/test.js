@@ -35,7 +35,7 @@ const tap=async(x,y,v=V)=>{await pg.mouse.click(box.x+x*v.s+v.x,box.y+y*v.s+v.y)
 await tap(330,220);await tap(330,2060);
 const span=1840*.36,ks=Math.min(box.width,box.height)/span,K={s:ks,x:box.width/2-330*ks,y:box.height/2-1140*ks};
 for(const [x,y] of [[322,1146],[218,1154],[360,1168],[180,1172],[333,1261],[210,1219]])await tap(x,y,K);
-await pg.fill('#target','62.5');console.log('no scale |',(await strip()).replace(/\s+/g,' '));
+await pg.selectOption('#calmode','ruler');await pg.fill('#target','62.5');console.log('no scale |',(await strip()).replace(/\s+/g,' '));
 await pg.fill('#calmm','100');await pg.click('#calbtn');await pg.click('#fit');await tap(600,1000);await tap(600,1238);
 console.log('clicked |',(await strip()).replace(/\s+/g,' '),'| sample was',want);await shot('4');
 assert(/mm 블록/.test(await strip()));

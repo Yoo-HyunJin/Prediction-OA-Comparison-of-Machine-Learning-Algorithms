@@ -60,7 +60,7 @@ a{color:var(--act)}[hidden]{display:none!important}
 <label class="up">스캐노그램 불러오기<input type="file" id="file" accept="image/*"></label>
 <p class="sub" id="fmsg">PNG, JPG. 사진은 이 기기 안에서만 처리됩니다.</p>
 <h3>수술할 다리</h3><div class="seg" id="sides"></div>
-<h3>배율</h3><div class="two"><label>기준 길이 (mm)<input id="calmm" type="number" inputmode="decimal" min="1" step="any"></label><button id="calbtn" style="align-self:end">양 끝 두 점 찍기</button></div>
+<h3>배율</h3><div class="two"><label>기준<select id="calmode"><option value="site">절골 위치 거리</option><option value="ruler">사진 속 자·표식</option></select></label><label id="siteBox">고평부 아래 (mm)<input id="sited" type="number" inputmode="decimal" min="1" step="any" value="35"></label></div><div class="two" id="rulerBox" hidden style="margin-top:8px"><label>기준 길이 (mm)<input id="calmm" type="number" inputmode="decimal" min="1" step="any"></label><button id="calbtn" style="align-self:end">양 끝 두 점 찍기</button></div>
 <p class="sub" id="calmsg"></p>
 <details><summary>밝기와 대비</summary><label>밝기<input type="range" id="bri" min="40" max="250" value="100"></label><label>대비<input type="range" id="con" min="50" max="300" value="100"></label></details>
 </section>
@@ -75,6 +75,7 @@ a{color:var(--act)}[hidden]{display:none!important}
 <details><summary>계산 방법과 한계</summary><ul>
 <li>경첩점을 중심으로 골편을 회전시켜 고관절-발목 선이 목표점을 지나는 각도를 구합니다(Miniaci 방식).</li>
 <li>쐐기 mm = 2 × 절골 길이 × sin(각도 ÷ 2). 절골 위치 피질골에서의 간격입니다.</li>
+<li>배율은 고평부 선에서 절골 위치까지의 수직거리를 35 mm로 보고 정합니다. 표시가 실제와 1 mm 다르면 블록 mm도 약 3% 달라집니다. 각도에는 배율이 쓰이지 않습니다.</li>
 <li>정면 2차원 계산입니다. 후방 경사, 회전, 톱날 두께, 피질골 앞뒤의 간격 차이는 포함하지 않습니다.</li>
 <li>교정 후 값은 JLCA가 그대로라고 가정합니다. 실제로는 연부조직에 따라 달라집니다.</li>
 <li>무릎이 굽었거나 다리가 회전된 사진은 오차가 큽니다.</li></ul></details>
@@ -137,15 +138,16 @@ return{plan,measure,rot,T,mid,sub,len,dot,wbl}})();
 <script>
 {
 const $=i=>document.getElementById(i),view=$('view'),ic=$('img'),oc=$('over'),g=ic.getContext('2d'),c=oc.getContext('2d'),{T}=Core;
-const N={H:['대퇴골두 중심','고관절 중심'],A:['경골 천장(plafond) 중심','발목 관절면의 가운데'],FM:['대퇴골 내측과','가장 아래 지점'],FL:['대퇴골 외측과','가장 아래 지점'],TM:['경골 고평부 내측 끝','골극은 제외 · 0%'],TL:['경골 고평부 외측 끝','골극은 제외 · 100%'],FO:['대퇴골 절골 위치',''],FP:['대퇴골 경첩점',''],TO:['경골 절골 위치',''],TP:['경골 경첩점',''],C1:['배율 기준 시작점','표식이나 자의 한쪽 끝'],C2:['배율 기준 끝점','표식이나 자의 반대쪽 끝']};
+const N={H:['대퇴골두 중심','고관절 중심'],A:['경골 천장(plafond) 중심','발목 관절면의 가운데'],FM:['대퇴골 내측과','가장 아래 지점'],FL:['대퇴골 외측과','가장 아래 지점'],TM:['경골 고평부 내측 끝','골극은 제외 · 0%'],TL:['경골 고평부 외측 끝','골극은 제외 · 100%'],FO:['대퇴골 절골 위치',''],FP:['대퇴골 경첩점',''],TO:['경골 절골 위치',''],TP:['경골 경첩점',''],RS:['경골 고평부 35 mm 아래 지점','배율 기준. 절골 위치로 표시해 둔 곳'],C1:['배율 기준 시작점','표식이나 자의 한쪽 끝'],C2:['배율 기준 끝점','표식이나 자의 반대쪽 끝']};
 const PRE={1:[['초기 관절염 50~55%',52.5,'제안. 초기에는 중립에 가깝게(ESSKA 방향).'],['중등도 관절염 55~62%',58,'제안. 생체역학 연구는 55%와 64%로 엇갈립니다.'],['진행성 내측 관절염 62~65%',62.5,'후향적 연구. 62.5% 미만은 인공관절 전환 증가와 관련.'],['연골 재생술 동반 50~55%',52.5,'후향적 비교 66명. 반대 결과도 있습니다.'],['ACL 재건 동반 약 55%',55,'근거 약함. 과외반을 피하는 목적.'],['내측 반월판 이식 동반 약 55%',55,'근거 약함.'],['내측 기시부 파열, 봉합함 50~55%',52.5,'생체역학 근거.'],['내측 기시부 파열, 봉합 안 함 60~65%',62.5,'생체역학 근거.']],
 '-1':[['외반슬 기본 45~50%',48,'술기 문헌의 목표 48~50%, 45~50%.'],['외측 관절염 뚜렷 45~48%',46.5,'제안. 과교정 효과는 연구마다 엇갈립니다.'],['외측 연골·반월판 수술 동반 약 50%',50,'제안. 별도 목표를 제시한 연구를 찾지 못했습니다.']]};
 const S={op:'HTO',tt:'mo',ft:'lc',side:'R',p:{},mm:null,sample:true,sel:null,sim:false};
 let image=null,V={s:1,x:0,y:0},W=1,Hh=1,res=null,hist=[],drag=null,cal=false;
 const dirOf=()=>T[S.op==='DFO'?S.ft:S.tt].v;
-const need=()=>['H','A','FM','FL','TM','TL',...(S.op!=='HTO'?['FO','FP']:[]),...(S.op!=='DFO'?['TO','TP']:[])];
-const next=()=>cal?(S.p.C1?'C2':'C1'):need().find(k=>!S.p[k])||(S.sample?null:['C1','C2'].find(k=>!S.p[k]))||null;
-const color=k=>k[0]==='C'?'#c7ff5e':k==='H'||k[0]==='F'?'#ffad42':'#4fcaff';
+const ruler=()=>$('calmode').value==='ruler',extra=()=>ruler()?['C1','C2']:[];
+const need=()=>['H','A','FM','FL','TM','TL',...(S.op!=='HTO'?['FO','FP']:[]),...(S.op!=='DFO'?['TO','TP']:ruler()?[]:['RS'])];
+const next=()=>cal?(S.p.C1?'C2':'C1'):need().find(k=>!S.p[k])||(S.sample?null:extra().find(k=>!S.p[k]))||null;
+const color=k=>k[0]==='C'||k[0]==='R'?'#c7ff5e':k==='H'||k[0]==='F'?'#ffad42':'#4fcaff';
 
 // ---------- Example scanogram ----------
 function sample(){const v=dirOf(),q=S.side==='R'?p=>p:p=>({x:1200-p.x,y:p.y});
@@ -166,8 +168,8 @@ function sample(){const v=dirOf(),q=S.side==='R'?p=>p:p=>({x:1200-p.x,y:p.y});
   x.fillStyle='#aab3b5';x.strokeStyle='#e2e7e8';x.lineWidth=5;x.beginPath();x.arc(330,220,57,0,7);x.fill();x.stroke()};
  leg();x.save();x.translate(1200,0);x.scale(-1,1);leg();x.restore();
  x.strokeStyle='#fff';x.lineWidth=5;x.beginPath();x.moveTo(600,1000);x.lineTo(600,1238.1);x.moveTo(585,1000);x.lineTo(615,1000);x.moveTo(585,1238.1);x.lineTo(615,1238.1);x.stroke();x.fillStyle='#fff';x.font='28px sans-serif';x.fillText('100 mm',620,1128);x.font='bold 60px sans-serif';x.fillText('R',60,90);x.fillText('L',1100,90);
- const site=(o,e,b,t)=>{const s=T[t].side==='l'?1:-1;return b==='t'?[at({x:o.x,y:o.y+92},e,s*63),at({x:o.x,y:o.y+48},e,-s*60)]:[at({x:o.x,y:o.y-132},e,s*62),at({x:o.x,y:o.y-92},e,-s*60)]};
- [base.TO,base.TP]=site(Kt,eT,'t',S.tt);[base.FO,base.FP]=site(Kf,eF,'f',S.ft);
+ const site=(o,e,b,t)=>{const s=T[t].side==='l'?1:-1;return b==='t'?[at({x:o.x,y:o.y+35/.42/Math.cos(e)},e,s*66),at({x:o.x,y:o.y+48},e,-s*60)]:[at({x:o.x,y:o.y-132},e,s*62),at({x:o.x,y:o.y-92},e,-s*60)]};
+ [base.TO,base.TP]=site(Kt,eT,'t',S.tt);[base.FO,base.FP]=site(Kf,eF,'f',S.ft);base.RS=at({x:Kt.x,y:Kt.y+35/.42/Math.cos(eT)},eT,-66);
  S.p={C1:{x:600,y:1000},C2:{x:600,y:1238.1}};for(const k in base)S.p[k]=q(base[k]);
  image=cv;S.sample=true;hist=[];cal=false;S.sel=null;$('calmm').value=100}
 
@@ -192,11 +194,12 @@ function draw(){
  const Hp=sim?res.H:p.H,Ap=sim?res.A:p.A;
  if(p.FM&&p.FL)line(...ext(p.FM,p.FL,.35),'#ffad42');if(p.TM&&p.TL)line(p.TM,p.TL,'#4fcaff',3);
  if(Hp&&Ap){line(Hp,Ap,'#fff',2);if(p.TM&&p.TL){const w=Core.wbl(Hp,Ap,p.TM,p.TL),q=sc({x:p.TM.x+(p.TL.x-p.TM.x)*w/100,y:p.TM.y+(p.TL.y-p.TM.y)*w/100});tag(`${sim?'뼈 교정 후':'현재'} ${w.toFixed(1)}%`,q.x+10,q.y+30,'#fff')}}
+ if(!ruler()&&!sim){const d=drop();if(d){line(d.a,d.b,'#c7ff5e',2);const m=sc(Core.mid(d.a,d.b)),n=$('sited').value+' mm',w=n.length*9+20;if(Core.len(Core.sub(sc(d.a),sc(d.b)))>40)tag(n,d.b.x>Core.mid(p.TM,p.TL).x?m.x+14:m.x-w-14,sc(d.b).y+26,'#c7ff5e')}}
  const t=parseFloat($('target').value);if(p.TM&&p.TL&&t>=0&&t<=100){const q=sc({x:p.TM.x+(p.TL.x-p.TM.x)*t/100,y:p.TM.y+(p.TL.y-p.TM.y)*t/100});c.fillStyle='#ff4d7d';c.beginPath();c.moveTo(q.x,q.y);c.lineTo(q.x-8,q.y-15);c.lineTo(q.x+8,q.y-15);c.fill();tag(`목표 ${t}%`,q.x+10,q.y-28,'#ff8fae')}
  for(const[a,b]of[['TO','TP'],['FO','FP']])if(need().includes(a)&&p[a]&&p[b])line(p[a],p[b],color(a),2,[7,5]);
  if(okPlan())for(const b of res.bones){const O2=b.t.open?Core.rot(b.O,b.P,b.phi):Core.rot(b.O,b.P,-b.phi);if(!sim||b.t.open){const a=[b.P,b.O,O2].map(sc);c.fillStyle='#ff4d7d88';c.beginPath();a.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.fill()}}
  if(sim)return;const cur=drag?.k||S.sel||next();
- for(const k of[...need(),'C1','C2']){if(!p[k])continue;const q=sc(p[k]),s=color(k),hinge=k[1]==='P';c.strokeStyle=s;c.lineWidth=k===cur?3:2;c.beginPath();hinge?c.rect(q.x-7,q.y-7,14,14):c.arc(q.x,q.y,k===cur?11:8,0,7);c.stroke();c.fillStyle=s;c.beginPath();c.arc(q.x,q.y,2,0,7);c.fill()}
+ for(const k of[...need(),...extra()]){if(!p[k])continue;const q=sc(p[k]),s=color(k),hinge=k[1]==='P';c.strokeStyle=s;c.lineWidth=k===cur?3:2;c.beginPath();hinge?c.rect(q.x-7,q.y-7,14,14):c.arc(q.x,q.y,k===cur?11:8,0,7);c.stroke();c.fillStyle=s;c.beginPath();c.arc(q.x,q.y,2,0,7);c.fill()}
  if(drag?.k&&drag.moved){const q=p[drag.k],R=72,z=V.s*3,cx=drag.x<W/2?W-R-72:R+12,cy=drag.y<Hh/2?Hh-R-12:R+12;g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.clip();g.fillStyle='#000';g.fillRect(cx-R,cy-R,2*R,2*R);g.translate(cx-q.x*z,cy-q.y*z);g.scale(z,z);g.drawImage(image,0,0);g.restore();c.clearRect(cx-R,cy-R,2*R,2*R);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();c.strokeStyle=color(drag.k);c.lineWidth=1;c.beginPath();c.moveTo(cx-R,cy);c.lineTo(cx-6,cy);c.moveTo(cx+6,cy);c.lineTo(cx+R,cy);c.moveTo(cx,cy-R);c.lineTo(cx,cy-6);c.moveTo(cx,cy+6);c.lineTo(cx,cy+R);c.stroke()}
 }
 
@@ -216,17 +219,18 @@ function ui(){
  seg($('sides'),[['R','오른쪽'],['L','왼쪽']],S.side,v=>change('side',v));presets();$('dlo').hidden=S.op!=='DLO';calc()}
 function calc(){
  const p=S.p,mm=parseFloat($('calmm').value),t=parseFloat($('target').value);
- S.mm=p.C1&&p.C2&&mm>0&&Core.len(Core.sub(p.C1,p.C2))>1?mm/Core.len(Core.sub(p.C1,p.C2)):null;
- $('calmsg').textContent=cal?'사진에서 길이를 아는 두 점을 찍으세요.':S.mm?`1픽셀 = ${S.mm.toFixed(3)} mm`:'배율이 없으면 각도만 계산합니다.';$('calbtn').setAttribute('aria-pressed',cal);
+ const sd=parseFloat($('sited').value),foot=drop(),px=ruler()?(p.C1&&p.C2?Core.len(Core.sub(p.C1,p.C2)):0):foot?Core.len(Core.sub(foot.a,foot.b)):0,real=ruler()?mm:sd;
+ S.mm=px>1&&real>0?real/px:null;$('siteBox').hidden=ruler();$('rulerBox').hidden=!ruler();
+ $('calmsg').textContent=cal?'사진에서 길이를 아는 두 점을 찍으세요.':S.mm?(ruler()?'':`고평부에서 절골 위치까지 수직 ${sd} mm로 계산합니다. `)+`1픽셀 = ${S.mm.toFixed(3)} mm`:ruler()?'배율이 없으면 각도만 계산합니다.':'절골 위치를 찍으면 자동으로 계산합니다.';$('calbtn').setAttribute('aria-pressed',cal);
  const miss=need().filter(k=>!p[k]),warn=[];res=null;
  if(!miss.length)res=t>=0&&t<=100?Core.plan(p,{op:S.op,tt:S.tt,ft:S.ft,target:t,mm:S.mm,fmode:$('fmode').value,fval:parseFloat($('fval').value),jadj:$('jadj').checked}):{err:'목표 체중부하점을 0~100%로 입력하세요.'};
  const pre=['H','A','FM','FL','TM','TL'].every(k=>p[k])?Core.measure(p):null,ok=okPlan();
  // strip
  $('strip').innerHTML=ok?res.bones.map(b=>`<dl><dt>${b.b==='t'?'경골':'대퇴골'} ${b.t.n} <span class="${b.b}">${b.t.v>0?'외반':'내반'} 교정${res.raw?' · JLCA 보정 최종값':''}</span></dt><dd class="${b.b}"><span>${Math.abs(b.deg).toFixed(1)}<i>°</i></span><span>${b.mm==null?'<i>mm는 배율이 필요합니다</i>':b.mm.toFixed(1)+`<i>mm ${b.t.open?'블록':'절제'}</i>`}</span></dd></dl>`).join('')+(res.raw?`<dl class="raw"><dt>JLCA 보정 전</dt><dd><span>${Math.abs(res.raw.deg).toFixed(1)}<i>°</i></span>${res.raw.mm==null?'':`<span>${res.raw.mm.toFixed(1)}<i>mm</i></span>`}</dd></dl>`:''):res?`<p class="err">${res.err}</p>`:`<p><b>점 ${miss.length}개 남음</b> · 다음: ${N[miss[0]][0]}</p>`;
- const todo=[];if(!(t>=0&&t<=100))todo.push(['target','목표 % 입력']);if(!S.sample&&!miss.length){if(!(p.C1&&p.C2))todo.push(['cal','배율 두 점 찍기']);if(!(mm>0))todo.push(['calmm','기준 길이 mm 입력'])}
+ const todo=[];if(!(t>=0&&t<=100))todo.push(['target','목표 % 입력']);if(!ruler()&&!(sd>0))todo.push(['sited','고평부 아래 거리 입력']);if(ruler()&&!S.sample&&!miss.length){if(!(p.C1&&p.C2))todo.push(['cal','배율 두 점 찍기']);if(!(mm>0))todo.push(['calmm','기준 길이 mm 입력'])}
  if(todo.length)$('strip').innerHTML+=`<div class="todo">${todo.map(a=>`<button data-go="${a[0]}">${a[1]}</button>`).join('')}</div>`;
  // guide
- const k=S.sel||next(),e=k&&N[k];let d=e?e[1]:'';if(k&&k.length===2&&'OP'.includes(k[1])){const s=T[k[0]==='T'?S.tt:S.ft].side,l=(k[1]==='O')===(s==='l');d=(l?'외측':'내측')+(k[1]==='O'?' 피질골에서 톱이 들어가는 곳':' 피질골 바로 안쪽')}
+ const k=S.sel||next(),e=k&&N[k];let d=e?e[1]:'';if(k&&k.length===2&&'OP'.includes(k[1])){const s=T[k[0]==='T'?S.tt:S.ft].side,l=(k[1]==='O')===(s==='l');d=(l?'외측':'내측')+(k[1]==='O'?' 피질골에서 톱이 들어가는 곳'+(k==='TO'&&!ruler()?` · 고평부 ${$('sited').value||'?'} mm 아래`:''):' 피질골 바로 안쪽')}
  $('guide').innerHTML=S.sim&&ok?'교정 후 모습<small>뼈 교정만 표시. JLCA 변화는 미반영</small>':(S.sample&&!S.sel?'예시 사진<small>사진을 불러오면 점을 새로 찍습니다</small>':e?`${e[0]}<small>${d}</small>`:'기준점 완료<small>점을 끌어 미세 조정하세요</small>');
  $('pts').innerHTML=need().map(k=>`<button data-k="${k}" class="${p[k]?'set':''}" aria-pressed="${S.sel===k}">${N[k][0]}</button>`).join('');
  $('undo').disabled=!hist.length;$('sim').disabled=!ok;$('sim').setAttribute('aria-pressed',!!(S.sim&&ok));$('knee').disabled=!(p.H&&p.A);$('copy').disabled=!ok;
@@ -245,6 +249,8 @@ function calc(){
  $('tb').innerHTML=[['체중부하점',pre&&pre.wbl.toFixed(1)+'%',o&&o.wbl.toFixed(1)+'%'],['HKA',hk(pre?.varus),hk(o?.varus)],['mLDFA',f(pre?.ldfa),f(o?.ldfa)],['MPTA',f(pre?.mpta),f(o?.mpta)],['JLCA',f(pre?.jlca),f(o?.jlca)]].map(r=>`<tr>${r.map(x=>`<td>${x||'–'}</td>`).join('')}</tr>`).join('');
  draw();
  window.claude?.hot?.snapshot?.(()=>({op:S.op,tt:S.tt,ft:S.ft,side:S.side,target:$('target').value}))}
+// Perpendicular from the plateau line to the marked level (tibial osteotomy site, or RS for DFO alone)
+function drop(){const p=S.p,q=S.op==='DFO'?p.RS:p.TO;if(!(p.TM&&p.TL&&q))return null;const u=Core.sub(p.TL,p.TM),n=Core.len(u);if(n<2)return null;const t=Core.dot(Core.sub(q,p.TM),u)/n/n;return{a:{x:p.TM.x+u.x*t,y:p.TM.y+u.y*t},b:q}}
 const save=()=>{hist.push(JSON.stringify(S.p));if(hist.length>60)hist.shift()};
 function place(k,q){save();S.p[k]=q;if(k==='C2')cal=false;S.sel=null;if(k==='A'&&!S.p.TM&&S.p.H)knee();if(k[0]!=='C'&&next()==='C1')fit();order();calc()}
 // If the two joint lines disagree on medial/lateral, swap the one that contradicts the chosen side
@@ -254,7 +260,7 @@ function order(){const p=S.p;if(!(p.FM&&p.FL&&p.TM&&p.TL))return;const lr=(m,l)=
 const ptr=new Map(),pos=e=>{const r=oc.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};let pin=null;
 oc.addEventListener('pointerdown',e=>{oc.setPointerCapture(e.pointerId);const q=pos(e);ptr.set(e.pointerId,q);
  if(ptr.size===2){if(drag?.k&&drag.moved)calc();drag=null;const[a,b]=[...ptr.values()];pin={d:Core.len(Core.sub(a,b)),m:Core.mid(a,b)};return}
- let k=null,best=e.pointerType==='touch'?26:16;if(!S.sim)for(const n of[...need(),'C1','C2'])if(S.p[n]){const d=Core.len(Core.sub(sc(S.p[n]),q));if(d<best){best=d;k=n}}
+ let k=null,best=e.pointerType==='touch'?26:16;if(!S.sim)for(const n of[...need(),...extra()])if(S.p[n]){const d=Core.len(Core.sub(sc(S.p[n]),q));if(d<best){best=d;k=n}}
  if(cal&&k&&k[0]!=='C')k=null;if(!cal&&S.sel&&k!==S.sel)k=null;
  drag={k,x:q.x,y:q.y,sx:q.x,sy:q.y,moved:false,off:k?Core.sub(sc(S.p[k]),q):null}});
 oc.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const q=pos(e);ptr.set(e.pointerId,q);
@@ -275,7 +281,7 @@ $('strip').onclick=e=>{const k=e.target.closest('button')?.dataset.go;if(!k)retu
 $('undo').onclick=()=>{if(hist.length)S.p=JSON.parse(hist.pop());S.sel=null;calc()};
 $('clear').onclick=()=>{save();const{C1,C2}=S.p;S.p=C1&&C2?{C1,C2}:{};S.sel=null;S.sim=false;S.sample=false;fit();calc()};
 $('calbtn').onclick=()=>{cal=!cal;S.sel=null;S.sim=false;if(cal){save();delete S.p.C1;delete S.p.C2;fit()}calc()};
-for(const i of['calmm','fval','jadj'])$(i).addEventListener('input',calc);
+for(const i of['calmm','sited','calmode','fval','jadj'])$(i).addEventListener('input',calc);
 $('target').addEventListener('input',()=>{$('preset').value='';$('pnote').textContent='';calc()});
 $('preset').onchange=e=>{if(e.target.value!=='')setPreset(+e.target.value);else $('pnote').textContent='';calc()};
 $('fmode').onchange=e=>{$('fval').value=e.target.value==='ldfa'?88:5;calc()};
