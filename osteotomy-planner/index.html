@@ -3,6 +3,8 @@
 <title>무릎 절골술 계획기</title>
 <meta name="claude:search" content="무릎 절골술(HTO, DFO, 이중 절골술) 교정각 계산기. 스캐노그램 사진 위에 고관절, 무릎, 발목, 절골 위치, 경첩점을 찍고 목표 체중부하점 %를 넣으면 교정각과 쐐기 mm를 계산한다. 검은 사진 화면과 입력 패널로 된 도구. Osteotomy planner, Miniaci method, weight-bearing line calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="절골술 계획기"><meta name="theme-color" content="#0c1013">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15181b);--ink:light-dark(#14181b,#f0f2f3);--sub:light-dark(#586067,#a5aeb5);--line:light-dark(#d5dadd,#343b41);--fill:light-dark(#eef1f2,#22282d);--on:light-dark(#14181b,#f0f2f3);--onink:light-dark(#fff,#14181b);--bad:light-dark(#c01838,#ff7d92);--warn:light-dark(#8a4b00,#ffc069);--act:light-dark(#0072a8,#4fcaff)}
@@ -300,4 +302,5 @@ let first=true;const start=d=>{if(d?.op)for(const k of['op','tt','ft','side'])S[
  const ro=new ResizeObserver(()=>{const o=un({x:W/2,y:Hh/2});size();if(first){fit();first=false}else{V.x=W/2-o.x*V.s;V.y=Hh/2-o.y*V.s}draw()});ro.observe(view)};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
+if(self===top&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 </script></body></html>
