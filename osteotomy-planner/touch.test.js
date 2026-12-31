@@ -11,12 +11,15 @@ const say=async l=>console.log(l,'|',(await pg.innerText('#guide')).split('\n')[
 const tap=async(n,x,y,v)=>{await pg.touchscreen.tap(bx.x+x*v.s+v.x,bx.y+y*v.s+v.y);await pg.waitForTimeout(40);await say(n)};
 await tap('H',330,220,F);await tap('A',330,2060,F);
 for(const [n,x,y] of [['FM',322,1146],['FL',218,1154],['TM',360,1168],['TL',180,1172],['TO',333,1261],['TP',210,1219]])await tap(n,x,y,K);
-const u=[180-360,1172-1168],w=[333-360,1261-1168],px=Math.abs(u[0]*w[1]-u[1]*w[0])/Math.hypot(...u),want=(2*Math.hypot(333-210,1261-1219)*35/px*Math.sin(+(await pg.innerText('#strip')).match(/([\d.]+)\s*°/)[1]*Math.PI/360));
+const px=Math.hypot(360-333,1168-1261),want=(2*Math.hypot(333-210,1261-1219)*35/px*Math.sin(+(await pg.innerText('#strip')).match(/([\d.]+)\s*°/)[1]*Math.PI/360));
 const got=+(await pg.innerText('#strip')).match(/([\d.]+)\s*mm/)[1];console.log({px,got,want});assert(Math.abs(got-want)<.12);
 // DFO alone: the 35 mm level is asked for as its own point
 await pg.click('#ops [data-v=DFO]');await pg.click('#ft [data-v=lc]');await pg.click('#knee');
 {const k2=Math.min(bx.width,bx.height)/(180.05*3.2),D={s:k2,x:bx.width/2-270*k2,y:bx.height/2-1170*k2};const b2=await pg.locator('#over').boundingBox();
 for(const [n,x,y] of [['FO',208,1020],['FP',330,1060],['RS',333,1261]]){await pg.touchscreen.tap(b2.x+x*D.s+D.x,b2.y+y*D.s+D.y);await pg.waitForTimeout(40);await say(n)}}
 assert(/mm 절제/.test(await pg.innerText('#strip')));await pg.click('#ops [data-v=HTO]');
+// Lateral closing HTO: site is lateral, scale still comes from the medial 35 mm point already placed
+await pg.click('#tt [data-v=lc]');{const b2=await pg.locator('#over').boundingBox(),k2=Math.min(b2.width,b2.height)/(180.05*3.2);await pg.click('#knee');for(const [n,x,y] of [['TO-lat',212,1255],['TP-med',330,1215]]){await pg.touchscreen.tap(b2.x+x*k2+b2.width/2-270*k2,b2.y+y*k2+b2.height/2-1170*k2);await pg.waitForTimeout(40);await say(n)}}
+assert(/mm 절제/.test(await pg.innerText('#strip')));assert((await pg.innerText('#calmsg')).includes((35/px).toFixed(3)));
 if(out)await pg.screenshot({path:out+'/6.png'});
-assert.deepEqual(errs,[]);assert(/°.*mm 블록/s.test(await pg.innerText('#strip')),'no result');console.log('PASS');await b.close()})().catch(e=>{console.error(e.message);process.exit(1)});
+assert.deepEqual(errs,[]);assert(/°.*mm (블록|절제)/s.test(await pg.innerText('#strip')),'no result');console.log('PASS');await b.close()})().catch(e=>{console.error(e.message);process.exit(1)});
