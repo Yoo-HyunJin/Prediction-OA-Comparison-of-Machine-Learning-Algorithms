@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans
 #tools button[aria-pressed=true]{background:#fff;color:#111}
 #strip{grid-area:2/1;background:#0c1013;color:#fff;border-top:1px solid #30383e;padding:12px 20px;min-height:104px;display:flex;flex-wrap:wrap;gap:8px 40px;align-items:center}
 #strip p{margin:0;font-size:16px}#strip .err{color:#ff9dac;font-weight:500}
-#strip dl{margin:0}#strip dt{font-size:14px;color:#c3ccd1}
+#strip .todo{display:flex;flex-wrap:wrap;gap:8px}#strip .todo button{background:#4fcaff;color:#08222e;border:0;font-weight:700}#strip dl{margin:0}#strip dt{font-size:14px;color:#c3ccd1}
 #strip dd{margin:0;font-size:clamp(28px,3.4vw,42px);line-height:1.1;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 #strip dd span+span{margin-left:22px}#strip dd i{font-size:17px;font-weight:400;font-style:normal;color:#c3ccd1;margin-left:3px}
 #strip .raw dd{font-size:24px;font-weight:500;color:#c3ccd1}.f{color:#ffad42}.t{color:#4fcaff}
@@ -144,7 +144,7 @@ const S={op:'HTO',tt:'mo',ft:'lc',side:'R',p:{},mm:null,sample:true,sel:null,sim
 let image=null,V={s:1,x:0,y:0},W=1,Hh=1,res=null,hist=[],drag=null,cal=false;
 const dirOf=()=>T[S.op==='DFO'?S.ft:S.tt].v;
 const need=()=>['H','A','FM','FL','TM','TL',...(S.op!=='HTO'?['FO','FP']:[]),...(S.op!=='DFO'?['TO','TP']:[])];
-const next=()=>cal?(S.p.C1?'C2':'C1'):need().find(k=>!S.p[k])||null;
+const next=()=>cal?(S.p.C1?'C2':'C1'):need().find(k=>!S.p[k])||(S.sample?null:['C1','C2'].find(k=>!S.p[k]))||null;
 const color=k=>k[0]==='C'?'#c7ff5e':k==='H'||k[0]==='F'?'#ffad42':'#4fcaff';
 
 // ---------- Example scanogram ----------
@@ -222,7 +222,9 @@ function calc(){
  if(!miss.length)res=t>=0&&t<=100?Core.plan(p,{op:S.op,tt:S.tt,ft:S.ft,target:t,mm:S.mm,fmode:$('fmode').value,fval:parseFloat($('fval').value),jadj:$('jadj').checked}):{err:'목표 체중부하점을 0~100%로 입력하세요.'};
  const pre=['H','A','FM','FL','TM','TL'].every(k=>p[k])?Core.measure(p):null,ok=okPlan();
  // strip
- $('strip').innerHTML=ok?res.bones.map(b=>`<dl><dt>${b.b==='t'?'경골':'대퇴골'} ${b.t.n} <span class="${b.b}">${b.t.v>0?'외반':'내반'} 교정${res.raw?' · JLCA 보정 최종값':''}</span></dt><dd class="${b.b}"><span>${Math.abs(b.deg).toFixed(1)}<i>°</i></span><span>${b.mm==null?'<i>mm는 배율 입력 후</i>':b.mm.toFixed(1)+`<i>mm ${b.t.open?'블록':'절제'}</i>`}</span></dd></dl>`).join('')+(res.raw?`<dl class="raw"><dt>JLCA 보정 전</dt><dd><span>${Math.abs(res.raw.deg).toFixed(1)}<i>°</i></span>${res.raw.mm==null?'':`<span>${res.raw.mm.toFixed(1)}<i>mm</i></span>`}</dd></dl>`:''):res?`<p class="err">${res.err}</p>`:`<p>기준점 ${miss.length}개를 더 찍으면 결과가 나옵니다.</p>`;
+ $('strip').innerHTML=ok?res.bones.map(b=>`<dl><dt>${b.b==='t'?'경골':'대퇴골'} ${b.t.n} <span class="${b.b}">${b.t.v>0?'외반':'내반'} 교정${res.raw?' · JLCA 보정 최종값':''}</span></dt><dd class="${b.b}"><span>${Math.abs(b.deg).toFixed(1)}<i>°</i></span><span>${b.mm==null?'<i>mm는 배율이 필요합니다</i>':b.mm.toFixed(1)+`<i>mm ${b.t.open?'블록':'절제'}</i>`}</span></dd></dl>`).join('')+(res.raw?`<dl class="raw"><dt>JLCA 보정 전</dt><dd><span>${Math.abs(res.raw.deg).toFixed(1)}<i>°</i></span>${res.raw.mm==null?'':`<span>${res.raw.mm.toFixed(1)}<i>mm</i></span>`}</dd></dl>`:''):res?`<p class="err">${res.err}</p>`:`<p><b>점 ${miss.length}개 남음</b> · 다음: ${N[miss[0]][0]}</p>`;
+ const todo=[];if(!(t>=0&&t<=100))todo.push(['target','목표 % 입력']);if(!S.sample&&!miss.length){if(!(p.C1&&p.C2))todo.push(['cal','배율 두 점 찍기']);if(!(mm>0))todo.push(['calmm','기준 길이 mm 입력'])}
+ if(todo.length)$('strip').innerHTML+=`<div class="todo">${todo.map(a=>`<button data-go="${a[0]}">${a[1]}</button>`).join('')}</div>`;
  // guide
  const k=S.sel||next(),e=k&&N[k];let d=e?e[1]:'';if(k&&k.length===2&&'OP'.includes(k[1])){const s=T[k[0]==='T'?S.tt:S.ft].side,l=(k[1]==='O')===(s==='l');d=(l?'외측':'내측')+(k[1]==='O'?' 피질골에서 톱이 들어가는 곳':' 피질골 바로 안쪽')}
  $('guide').innerHTML=S.sim&&ok?'교정 후 모습<small>뼈 교정만 표시. JLCA 변화는 미반영</small>':(S.sample&&!S.sel?'예시 사진<small>사진을 불러오면 점을 새로 찍습니다</small>':e?`${e[0]}<small>${d}</small>`:'기준점 완료<small>점을 끌어 미세 조정하세요</small>');
@@ -244,7 +246,9 @@ function calc(){
  draw();
  window.claude?.hot?.snapshot?.(()=>({op:S.op,tt:S.tt,ft:S.ft,side:S.side,target:$('target').value}))}
 const save=()=>{hist.push(JSON.stringify(S.p));if(hist.length>60)hist.shift()};
-function place(k,q){save();S.p[k]=q;if(k==='C2')cal=false;S.sel=null;if(k==='A'&&!S.p.TM&&S.p.H){knee()}calc()}
+function place(k,q){save();S.p[k]=q;if(k==='C2')cal=false;S.sel=null;if(k==='A'&&!S.p.TM&&S.p.H)knee();if(k[0]!=='C'&&next()==='C1')fit();order();calc()}
+// If the two joint lines disagree on medial/lateral, swap the one that contradicts the chosen side
+function order(){const p=S.p;if(!(p.FM&&p.FL&&p.TM&&p.TL))return;const lr=(m,l)=>(p[l].x<p[m].x)===(S.side==='R'),a=lr('FM','FL'),b=lr('TM','TL');if(a!==b){const[m,l]=a?['TM','TL']:['FM','FL'];[p[m],p[l]]=[p[l],p[m]]}}
 
 // ---------- Pointer input ----------
 const ptr=new Map(),pos=e=>{const r=oc.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};let pin=null;
@@ -258,7 +262,7 @@ oc.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const q=po
  if(!drag)return;if(!drag.moved&&Math.hypot(q.x-drag.sx,q.y-drag.sy)>5){drag.moved=true;if(drag.k)save()}
  if(drag.moved){if(drag.k){S.p[drag.k]=un({x:q.x+drag.off.x,y:q.y+drag.off.y});drag.x=q.x;drag.y=q.y;calc()}else{V.x+=q.x-drag.x;V.y+=q.y-drag.y;drag.x=q.x;drag.y=q.y;draw()}}});
 const up=e=>{if(!ptr.delete(e.pointerId))return;if(pin){if(!ptr.size)pin=null;return}const d=drag;drag=null;if(!d)return;
- if(e.type==='pointerup'&&!d.moved&&!S.sim){if(d.k&&S.sel!==d.k&&!cal){S.sel=d.k}else{const k=S.sel||next();if(k&&image){const q=un({x:d.sx,y:d.sy});if(q.x>=0&&q.y>=0&&q.x<=image.width&&q.y<=image.height){place(k,q);return}}}}calc()};
+ if(e.type==='pointerup'&&!d.moved&&!S.sim){if(d.k&&!S.sel&&!next()){S.sel=d.k}else{const k=S.sel||next();if(k&&image){const q=un({x:d.sx,y:d.sy});if(q.x>=0&&q.y>=0&&q.x<=image.width&&q.y<=image.height){place(k,q);return}}}}calc()};
 oc.addEventListener('pointerup',up);oc.addEventListener('pointercancel',up);
 oc.addEventListener('wheel',e=>{e.preventDefault();const q=pos(e);zoom(Math.exp(-e.deltaY*.0015),q.x,q.y);draw()},{passive:false});
 oc.addEventListener('keydown',e=>{const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(e.key==='Escape'){S.sel=null;cal=false;calc()}if(!a||!S.sel||!S.p[S.sel])return;e.preventDefault();save();const m=e.shiftKey?5:.5,q=S.p[S.sel];S.p[S.sel]={x:q.x+a[0]*m,y:q.y+a[1]*m};calc()});
@@ -267,15 +271,16 @@ oc.addEventListener('keydown',e=>{const a={ArrowLeft:[-1,0],ArrowRight:[1,0],Arr
 $('zin').onclick=()=>{zoom(1.4);draw()};$('zout').onclick=()=>{zoom(1/1.4);draw()};$('fit').onclick=()=>{fit();draw()};$('knee').onclick=()=>{knee();draw()};
 $('sim').onclick=()=>{S.sim=!S.sim;S.sel=null;calc()};
 $('pts').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;S.sim=false;cal=false;S.sel=S.sel===k?null:k;calc()};
+$('strip').onclick=e=>{const k=e.target.closest('button')?.dataset.go;if(!k)return;if(k==='cal'){S.sim=false;S.sel=null;fit();calc();return}$(k).scrollIntoView({block:'center'});$(k).focus()};
 $('undo').onclick=()=>{if(hist.length)S.p=JSON.parse(hist.pop());S.sel=null;calc()};
 $('clear').onclick=()=>{save();const{C1,C2}=S.p;S.p=C1&&C2?{C1,C2}:{};S.sel=null;S.sim=false;S.sample=false;fit();calc()};
-$('calbtn').onclick=()=>{cal=!cal;S.sel=null;S.sim=false;if(cal){save();delete S.p.C1;delete S.p.C2}calc()};
+$('calbtn').onclick=()=>{cal=!cal;S.sel=null;S.sim=false;if(cal){save();delete S.p.C1;delete S.p.C2;fit()}calc()};
 for(const i of['calmm','fval','jadj'])$(i).addEventListener('input',calc);
 $('target').addEventListener('input',()=>{$('preset').value='';$('pnote').textContent='';calc()});
 $('preset').onchange=e=>{if(e.target.value!=='')setPreset(+e.target.value);else $('pnote').textContent='';calc()};
 $('fmode').onchange=e=>{$('fval').value=e.target.value==='ldfa'?88:5;calc()};
 for(const i of['bri','con'])$(i).oninput=()=>ic.style.filter=`brightness(${$('bri').value}%) contrast(${$('con').value}%)`;
-function load(f){if(!f)return;const u=URL.createObjectURL(f),m=new Image();m.onload=()=>{image=m;S.p={};S.sample=false;S.sel=null;S.sim=false;hist=[];cal=false;$('calmm').value='';$('target').value='';$('preset').value='';$('pnote').textContent='';$('jadj').checked=true;$('fmsg').textContent='불러왔습니다. 고관절부터 순서대로 찍으세요.';fit();ui()};m.onerror=()=>{URL.revokeObjectURL(u);$('fmsg').textContent='열 수 없는 파일입니다. DICOM은 PNG나 JPG로 저장해 넣으세요.'};m.src=u}
+function load(f){if(!f)return;const u=URL.createObjectURL(f),m=new Image();m.onload=()=>{image=m;S.p={};S.sample=false;S.sel=null;S.sim=false;hist=[];cal=false;$('calmm').value='';$('jadj').checked=true;$('fmsg').textContent='불러왔습니다. 사진 위 안내대로 순서대로 찍으세요.';fit();ui()};m.onerror=()=>{URL.revokeObjectURL(u);$('fmsg').textContent='열 수 없는 파일입니다. DICOM은 PNG나 JPG로 저장해 넣으세요.'};m.src=u}
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
 addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f)load(f)});
