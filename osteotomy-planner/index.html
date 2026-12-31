@@ -39,6 +39,7 @@ label{display:block;font-size:14px;color:var(--sub)}label input,label select{dis
 input[type=range]{padding:0;border:0;min-height:36px;accent-color:var(--act)}
 .up{display:grid;place-items:center;min-height:52px;background:var(--act);color:light-dark(#fff,#08222e);border-radius:8px;font-weight:700;font-size:16px;cursor:pointer;margin-bottom:10px}
 .up:focus-within{outline:3px solid var(--act);outline-offset:2px}.up input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+#remind{margin:0 0 10px;padding:12px 14px;border-radius:8px;background:light-dark(#fff0c9,#4a3608);color:light-dark(#3d2a00,#ffe9b8);font-size:17px;line-height:1.45}#remind b{display:block;font-size:14px}#remind strong{font-size:20px;white-space:nowrap}
 #pts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #pts button{text-align:left;font-size:14px;line-height:1.25;padding:6px 10px}#pts button::before{content:"○ "}#pts button.set::before{content:"● "}
 #big{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}#target{width:130px;font-size:32px;font-weight:700;height:60px}#big span{font-size:28px;font-weight:700}
@@ -57,6 +58,7 @@ a{color:var(--act)}[hidden]{display:none!important}
 <h1>무릎 절골술 계획기</h1><p class="sub">의료진용 계획 참고 도구. 임상 검증을 받지 않았습니다.</p>
 <section><h2>수술 방법</h2><div class="seg" id="ops"></div><div id="techs"></div></section>
 <section><h2>사진과 배율</h2>
+<p id="remind"><b>올리기 전 확인</b>경골 고평부(tibial plateau)에서 <strong><span id="rmm">35</span> mm 아래</strong>를 표시한 이미지를 업로드하세요.</p>
 <label class="up">스캐노그램 불러오기<input type="file" id="file" accept="image/*"></label>
 <p class="sub" id="fmsg">PNG, JPG. 사진은 이 기기 안에서만 처리됩니다.</p>
 <h3>수술할 다리</h3><div class="seg" id="sides"></div>
@@ -175,7 +177,7 @@ function sample(){const v=dirOf(),q=S.side==='R'?p=>p:p=>({x:1200-p.x,y:p.y});
 
 // ---------- View ----------
 function size(){const r=view.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;Hh=r.height;for(const k of[ic,oc]){k.width=W*d;k.height=Hh*d}g.setTransform(d,0,0,d,0,0);c.setTransform(d,0,0,d,0,0)}
-function fit(){if(!image)return;const m=W<600?72:0;V.s=Math.min(W/image.width,(Hh-m)/image.height)*.98;V.x=(W-image.width*V.s)/2;V.y=m+(Hh-m-image.height*V.s)/2}
+function fit(){if(!image)return;const m=W<600?92:0;V.s=Math.min(W/image.width,(Hh-m)/image.height)*.98;V.x=(W-image.width*V.s)/2;V.y=m+(Hh-m-image.height*V.s)/2}
 function knee(){const p=S.p;let o,span;if(p.TM&&p.TL){o=Core.mid(p.TM,p.TL);span=Core.len(Core.sub(p.TM,p.TL))*3.2}else if(p.H&&p.A){o=Core.mid(p.H,p.A);span=Core.len(Core.sub(p.H,p.A))*.36}else return;V.s=Math.min(W,Hh)/span;V.x=W/2-o.x*V.s;V.y=Hh/2-o.y*V.s}
 const zoom=(f,x=W/2,y=Hh/2)=>{const s=Math.max(.02,Math.min(20,V.s*f));f=s/V.s;V.x=x-(x-V.x)*f;V.y=y-(y-V.y)*f;V.s=s};
 const sc=p=>({x:p.x*V.s+V.x,y:p.y*V.s+V.y}),un=p=>({x:(p.x-V.x)/V.s,y:(p.y-V.y)/V.s});
@@ -220,7 +222,7 @@ function ui(){
 function calc(){
  const p=S.p,mm=parseFloat($('calmm').value),t=parseFloat($('target').value);
  const sd=parseFloat($('sited').value),foot=drop(),px=ruler()?(p.C1&&p.C2?Core.len(Core.sub(p.C1,p.C2)):0):foot?Core.len(Core.sub(foot.a,foot.b)):0,real=ruler()?mm:sd;
- S.mm=px>1&&real>0?real/px:null;$('siteBox').hidden=ruler();$('rulerBox').hidden=!ruler();
+ S.mm=px>1&&real>0?real/px:null;$('siteBox').hidden=$('remind').hidden=ruler();$('rmm').textContent=sd>0?sd:35;$('rulerBox').hidden=!ruler();
  $('calmsg').textContent=cal?'사진에서 길이를 아는 두 점을 찍으세요.':S.mm?(ruler()?'':`고평부에서 절골 위치까지 수직 ${sd} mm로 계산합니다. `)+`1픽셀 = ${S.mm.toFixed(3)} mm`:ruler()?'배율이 없으면 각도만 계산합니다.':'절골 위치를 찍으면 자동으로 계산합니다.';$('calbtn').setAttribute('aria-pressed',cal);
  const miss=need().filter(k=>!p[k]),warn=[];res=null;
  if(!miss.length)res=t>=0&&t<=100?Core.plan(p,{op:S.op,tt:S.tt,ft:S.ft,target:t,mm:S.mm,fmode:$('fmode').value,fval:parseFloat($('fval').value),jadj:$('jadj').checked}):{err:'목표 체중부하점을 0~100%로 입력하세요.'};
@@ -231,7 +233,7 @@ function calc(){
  if(todo.length)$('strip').innerHTML+=`<div class="todo">${todo.map(a=>`<button data-go="${a[0]}">${a[1]}</button>`).join('')}</div>`;
  // guide
  const k=S.sel||next(),e=k&&N[k];let d=e?e[1]:'';if(k&&k.length===2&&'OP'.includes(k[1])){const s=T[k[0]==='T'?S.tt:S.ft].side,l=(k[1]==='O')===(s==='l');d=(l?'외측':'내측')+(k[1]==='O'?' 피질골에서 톱이 들어가는 곳'+(k==='TO'&&!ruler()?` · 고평부 ${$('sited').value||'?'} mm 아래`:''):' 피질골 바로 안쪽')}
- $('guide').innerHTML=S.sim&&ok?'교정 후 모습<small>뼈 교정만 표시. JLCA 변화는 미반영</small>':(S.sample&&!S.sel?'예시 사진<small>사진을 불러오면 점을 새로 찍습니다</small>':e?`${e[0]}<small>${d}</small>`:'기준점 완료<small>점을 끌어 미세 조정하세요</small>');
+ $('guide').innerHTML=S.sim&&ok?'교정 후 모습<small>뼈 교정만 표시. JLCA 변화는 미반영</small>':(S.sample&&!S.sel?`예시 사진<small>${ruler()?'사진을 불러오면 점을 새로 찍습니다':`고평부 ${sd>0?sd:35} mm 아래를 표시한 이미지를 업로드하세요`}</small>`:e?`${e[0]}<small>${d}</small>`:'기준점 완료<small>점을 끌어 미세 조정하세요</small>');
  $('pts').innerHTML=need().map(k=>`<button data-k="${k}" class="${p[k]?'set':''}" aria-pressed="${S.sel===k}">${N[k][0]}</button>`).join('');
  $('undo').disabled=!hist.length;$('sim').disabled=!ok;$('sim').setAttribute('aria-pressed',!!(S.sim&&ok));$('knee').disabled=!(p.H&&p.A);$('copy').disabled=!ok;
  // JLCA
